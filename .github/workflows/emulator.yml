@@ -65,7 +65,7 @@ jobs:
           git add -A shots 2>/dev/null || true
           git commit -m "screenshots for run ${{ github.run_id }}" || true
           git pull --rebase --autostash || true
-          git push || true
+          git push origin HEAD:main || true
           ls -l shots
 
       - name: Report
