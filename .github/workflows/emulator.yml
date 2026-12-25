@@ -7,6 +7,9 @@ on:
         description: Direct APK link to install
         required: true
 
+permissions:
+  contents: write
+
 jobs:
   boot:
     runs-on: ubuntu-latest
@@ -35,34 +38,44 @@ jobs:
             adb install -r app.apk
             adb shell pm grant com.yousaking.nibras android.permission.POST_NOTIFICATIONS || true
             adb shell pm grant com.yousaking.nibras android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.yousaking.nibras android.permission.ACCESS_COARSE_LOCATION || true
             adb logcat -c
             adb shell am start -W -n com.yousaking.nibras/.MainActivity || true
-            sleep 6
-            adb shell screencap -p /sdcard/shot6.png || true
-            adb pull /sdcard/shot6.png shot6.png || true
-            adb shell uiautomator dump /sdcard/ui6.xml || true
-            adb pull /sdcard/ui6.xml ui6.xml || true
             sleep 8
-            adb shell screencap -p /sdcard/shot14.png || true
-            adb pull /sdcard/shot14.png shot14.png || true
-            adb shell uiautomator dump /sdcard/ui14.xml || true
-            adb pull /sdcard/ui14.xml ui14.xml || true
+            adb shell input keyevent 4 || true
+            sleep 3
+            adb shell input keyevent 4 || true
+            sleep 2
+            adb shell screencap -p /sdcard/shot.png || true
+            adb pull /sdcard/shot.png shot.png || true
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb pull /sdcard/ui.xml ui.xml || true
             adb shell pidof com.yousaking.nibras > pid.txt || true
             adb logcat -d > logcat.txt || true
+
+      - name: Publish screenshot
+        if: always()
+        run: |
+          mkdir -p shots
+          cp shot.png shots/latest.png 2>/dev/null || true
+          ls -l shots || true
+          git config user.email "actions@users.noreply.github.com"
+          git config user.name "actions"
+          git add shots/latest.png 2>/dev/null || true
+          git commit -m "latest emulator screenshot" || true
+          git push || true
 
       - name: Report
         if: always()
         run: |
           {
             echo "## result"
-            echo "process after 14s: $(cat pid.txt 2>/dev/null)"
+            echo "process after 13s: $(cat pid.txt 2>/dev/null)"
             echo "installed apk sha256: $(sha256sum app.apk | cut -d' ' -f1)"
-            echo "### screen text after 6s"
-            echo '```'; grep -o 'text="[^"]*"' ui6.xml 2>/dev/null | head -80; echo '```'
-            echo "### screen text after 14s"
-            echo '```'; grep -o 'text="[^"]*"' ui14.xml 2>/dev/null | head -80; echo '```'
+            echo "### screen text"
+            echo '```'; grep -o 'text="[^"]*"' ui.xml 2>/dev/null | head -80; echo '```'
             echo "### app log"
-            echo '```'; grep -iE "nibras|AndroidRuntime|FATAL" logcat.txt 2>/dev/null | tail -60; echo '```'
+            echo '```'; grep -iE "nibras|AndroidRuntime|FATAL" logcat.txt 2>/dev/null | tail -40; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -70,8 +83,6 @@ jobs:
         with:
           name: emulator-output
           path: |
-            shot6.png
-            shot14.png
-            ui6.xml
-            ui14.xml
+            shot.png
+            ui.xml
             logcat.txt
