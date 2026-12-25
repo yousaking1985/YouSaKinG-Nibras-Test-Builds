@@ -33,32 +33,34 @@ jobs:
           disable-animations: true
           script: |
             adb install -r app.apk
+            adb shell pm grant com.yousaking.nibras android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.yousaking.nibras android.permission.ACCESS_FINE_LOCATION || true
             adb logcat -c
             adb shell am start -W -n com.yousaking.nibras/.MainActivity || true
-            sleep 12
-            adb shell screencap -p /sdcard/shot.png || true
-            adb pull /sdcard/shot.png shot.png || true
-            adb shell uiautomator dump /sdcard/ui.xml || true
-            adb pull /sdcard/ui.xml ui.xml || true
-            adb logcat -d > logcat.txt || true
-            adb shell run-as com.yousaking.nibras cat files/last_crash.txt > crash.txt || true
-            adb shell run-as com.yousaking.nibras cat files/last_step.txt > step.txt || true
+            sleep 6
+            adb shell screencap -p /sdcard/shot6.png || true
+            adb pull /sdcard/shot6.png shot6.png || true
+            adb shell uiautomator dump /sdcard/ui6.xml || true
+            adb pull /sdcard/ui6.xml ui6.xml || true
+            sleep 8
+            adb shell screencap -p /sdcard/shot14.png || true
+            adb pull /sdcard/shot14.png shot14.png || true
+            adb shell uiautomator dump /sdcard/ui14.xml || true
+            adb pull /sdcard/ui14.xml ui14.xml || true
             adb shell pidof com.yousaking.nibras > pid.txt || true
-            echo "still running: $(cat pid.txt)"
+            adb logcat -d > logcat.txt || true
 
       - name: Report
         if: always()
         run: |
           {
             echo "## result"
-            echo "process after 12s: $(cat pid.txt 2>/dev/null)"
+            echo "process after 14s: $(cat pid.txt 2>/dev/null)"
             echo "installed apk sha256: $(sha256sum app.apk | cut -d' ' -f1)"
-            echo "### step file"
-            echo '```'; cat step.txt 2>/dev/null; echo '```'
-            echo "### crash file"
-            echo '```'; cat crash.txt 2>/dev/null; echo '```'
-            echo "### text visible on screen"
-            echo '```'; grep -o 'text="[^"]*"' ui.xml 2>/dev/null | head -60; echo '```'
+            echo "### screen text after 6s"
+            echo '```'; grep -o 'text="[^"]*"' ui6.xml 2>/dev/null | head -80; echo '```'
+            echo "### screen text after 14s"
+            echo '```'; grep -o 'text="[^"]*"' ui14.xml 2>/dev/null | head -80; echo '```'
             echo "### app log"
             echo '```'; grep -iE "nibras|AndroidRuntime|FATAL" logcat.txt 2>/dev/null | tail -60; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -68,8 +70,8 @@ jobs:
         with:
           name: emulator-output
           path: |
-            shot.png
-            ui.xml
+            shot6.png
+            shot14.png
+            ui6.xml
+            ui14.xml
             logcat.txt
-            crash.txt
-            step.txt
