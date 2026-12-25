@@ -22,7 +22,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Download APK
-        run: curl -sL "${{ github.event.inputs.apk_url }}" -o app.apk && ls -l app.apk
+        run: curl -sL "${{ github.event.inputs.apk_url }}" -o app.apk && ls -l app.apk && sha256sum app.apk
 
       - name: Boot emulator, install, launch, capture
         uses: reactivecircus/android-emulator-runner@v2
@@ -38,10 +38,30 @@ jobs:
             sleep 12
             adb shell screencap -p /sdcard/shot.png || true
             adb pull /sdcard/shot.png shot.png || true
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb pull /sdcard/ui.xml ui.xml || true
             adb logcat -d > logcat.txt || true
             adb shell run-as com.yousaking.nibras cat files/last_crash.txt > crash.txt || true
-            echo "----- crash file -----"; cat crash.txt || true
-            echo "----- app log -----"; grep -iE "nibras|AndroidRuntime|FATAL" logcat.txt | tail -80
+            adb shell run-as com.yousaking.nibras cat files/last_step.txt > step.txt || true
+            adb shell pidof com.yousaking.nibras > pid.txt || true
+            echo "still running: $(cat pid.txt)"
+
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "## result"
+            echo "process after 12s: $(cat pid.txt 2>/dev/null)"
+            echo "installed apk sha256: $(sha256sum app.apk | cut -d' ' -f1)"
+            echo "### step file"
+            echo '```'; cat step.txt 2>/dev/null; echo '```'
+            echo "### crash file"
+            echo '```'; cat crash.txt 2>/dev/null; echo '```'
+            echo "### text visible on screen"
+            echo '```'; grep -o 'text="[^"]*"' ui.xml 2>/dev/null | head -60; echo '```'
+            echo "### app log"
+            echo '```'; grep -iE "nibras|AndroidRuntime|FATAL" logcat.txt 2>/dev/null | tail -60; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -49,5 +69,7 @@ jobs:
           name: emulator-output
           path: |
             shot.png
+            ui.xml
             logcat.txt
             crash.txt
+            step.txt
