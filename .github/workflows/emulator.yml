@@ -88,7 +88,7 @@ jobs:
             echo "### focus"
             echo '```'; head -3 focus.txt 2>/dev/null; echo '```'
             echo "### app log"
-            echo '```'; grep -iE "AndroidRuntime|FATAL|ExoPlayer|MediaPlayer|nibras" logcat.txt 2>/dev/null | tail -25; echo '```'
+            echo '```'; grep -iE "AndroidRuntime|FATAL|NibrasSync|NibrasTimings|MediaPlayer" logcat.txt 2>/dev/null | tail -40; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
