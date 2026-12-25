@@ -59,6 +59,8 @@ jobs:
             adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
             adb shell pidof com.yousaking.nibras > pid.txt || true
             adb logcat -d > logcat.txt || true
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb pull /sdcard/ui.xml ui.xml || true
             adb shell wm size reset || true
             adb shell wm density reset || true
 
@@ -85,6 +87,8 @@ jobs:
             echo "installed apk sha256: $(sha256sum app.apk | cut -d' ' -f1)"
             echo "### focus"
             echo '```'; head -4 focus.txt 2>/dev/null; echo '```'
+            echo "### nav bounds"
+            echo '```'; grep -o 'text="[^"]*"[^>]*bounds="[^"]*"' ui.xml 2>/dev/null | tail -20; echo '```'
             echo "### app log"
             echo '```'; grep -iE "AndroidRuntime|FATAL|nibras" logcat.txt 2>/dev/null | tail -20; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
