@@ -40,26 +40,34 @@ jobs:
             adb shell pm grant com.yousaking.nibras android.permission.ACCESS_FINE_LOCATION || true
             adb shell pm grant com.yousaking.nibras android.permission.ACCESS_COARSE_LOCATION || true
             adb logcat -c
+            echo "--- small screen (default skin) ---"
             adb shell am start -W -n com.yousaking.nibras/.MainActivity || true
-            sleep 6
-            adb shell screencap -p /sdcard/shot6.png || true
-            adb pull /sdcard/shot6.png shot6.png || true
             sleep 8
-            adb shell screencap -p /sdcard/shot14.png || true
-            adb pull /sdcard/shot14.png shot14.png || true
-            adb shell uiautomator dump /sdcard/ui14.xml || true
-            adb pull /sdcard/ui14.xml ui14.xml || true
+            adb shell screencap -p /sdcard/small.png || true
+            adb pull /sdcard/small.png small.png || true
+            adb shell wm size
+            adb shell wm density
+            adb shell am force-stop com.yousaking.nibras
+            echo "--- tall phone screen 1080x2340 at 440dpi ---"
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            sleep 4
+            adb shell am start -W -n com.yousaking.nibras/.MainActivity || true
+            sleep 10
+            adb shell screencap -p /sdcard/big.png || true
+            adb pull /sdcard/big.png big.png || true
             adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
             adb shell pidof com.yousaking.nibras > pid.txt || true
             adb logcat -d > logcat.txt || true
+            adb shell wm size reset || true
+            adb shell wm density reset || true
 
       - name: Publish screenshots
         if: always()
         run: |
           mkdir -p shots
-          git rm -f shots/latest.png 2>/dev/null || true
-          cp shot6.png "shots/${{ github.run_id }}-6s.png" 2>/dev/null || true
-          cp shot14.png "shots/${{ github.run_id }}-14s.png" 2>/dev/null || true
+          cp small.png "shots/${{ github.run_id }}-small.png" 2>/dev/null || true
+          cp big.png "shots/${{ github.run_id }}-big.png" 2>/dev/null || true
           git config user.email "actions@users.noreply.github.com"
           git config user.name "actions"
           git add -A shots 2>/dev/null || true
@@ -73,12 +81,12 @@ jobs:
         run: |
           {
             echo "## result"
-            echo "process after 14s: $(cat pid.txt 2>/dev/null)"
+            echo "process after big launch: $(cat pid.txt 2>/dev/null)"
             echo "installed apk sha256: $(sha256sum app.apk | cut -d' ' -f1)"
             echo "### focus"
             echo '```'; head -4 focus.txt 2>/dev/null; echo '```'
             echo "### app log"
-            echo '```'; grep -iE "AndroidRuntime|FATAL|nibras" logcat.txt 2>/dev/null | tail -25; echo '```'
+            echo '```'; grep -iE "AndroidRuntime|FATAL|nibras" logcat.txt 2>/dev/null | tail -20; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -86,7 +94,6 @@ jobs:
         with:
           name: emulator-output
           path: |
-            shot6.png
-            shot14.png
-            ui14.xml
+            small.png
+            big.png
             logcat.txt
