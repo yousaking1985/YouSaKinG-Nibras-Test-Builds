@@ -44,13 +44,13 @@ jobs:
             adb shell wm size 1080x2340
             adb shell wm density 440
             sleep 4
-            adb shell am start -W -n com.yousaking.nibras/.MainActivity -e route quran --ei surah 2 --ei ayah 1 || true
+            adb shell am start -W -n com.yousaking.nibras/.MainActivity -e route reading --ei surah 2 --ei ayah 1 || true
             sleep 8
             adb shell screencap -p /sdcard/page.png || true
             adb pull /sdcard/page.png page.png || true
             echo "--- start reading aloud ---"
             adb shell am force-stop com.yousaking.nibras
-            adb shell am start -W -n com.yousaking.nibras/.MainActivity -e route quran --ei surah 2 --ei ayah 1 --ez play true || true
+            adb shell am start -W -n com.yousaking.nibras/.MainActivity -e route reading --ei surah 2 --ei ayah 1 --ez play true || true
             sleep 14
             adb shell screencap -p /sdcard/word.png || true
             adb pull /sdcard/word.png word.png || true
