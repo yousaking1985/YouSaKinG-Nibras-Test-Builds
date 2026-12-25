@@ -41,40 +41,44 @@ jobs:
             adb shell pm grant com.yousaking.nibras android.permission.ACCESS_COARSE_LOCATION || true
             adb logcat -c
             adb shell am start -W -n com.yousaking.nibras/.MainActivity || true
-            sleep 10
+            sleep 6
+            adb shell screencap -p /sdcard/shot6.png || true
+            adb pull /sdcard/shot6.png shot6.png || true
+            sleep 8
+            adb shell screencap -p /sdcard/shot14.png || true
+            adb pull /sdcard/shot14.png shot14.png || true
+            adb shell uiautomator dump /sdcard/ui14.xml || true
+            adb pull /sdcard/ui14.xml ui14.xml || true
             adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
-            adb shell screencap -p /sdcard/shot.png || true
-            adb pull /sdcard/shot.png shot.png || true
-            adb shell uiautomator dump /sdcard/ui.xml || true
-            adb pull /sdcard/ui.xml ui.xml || true
             adb shell pidof com.yousaking.nibras > pid.txt || true
             adb logcat -d > logcat.txt || true
 
-      - name: Publish screenshot
+      - name: Publish screenshots
         if: always()
         run: |
           mkdir -p shots
-          cp shot.png shots/latest.png 2>/dev/null || true
-          ls -l shots || true
+          git rm -f shots/latest.png 2>/dev/null || true
+          cp shot6.png "shots/${{ github.run_id }}-6s.png" 2>/dev/null || true
+          cp shot14.png "shots/${{ github.run_id }}-14s.png" 2>/dev/null || true
           git config user.email "actions@users.noreply.github.com"
           git config user.name "actions"
-          git add shots/latest.png 2>/dev/null || true
-          git commit -m "latest emulator screenshot" || true
+          git add -A shots 2>/dev/null || true
+          git commit -m "screenshots for run ${{ github.run_id }}" || true
+          git pull --rebase --autostash || true
           git push || true
+          ls -l shots
 
       - name: Report
         if: always()
         run: |
           {
             echo "## result"
-            echo "process after 13s: $(cat pid.txt 2>/dev/null)"
+            echo "process after 14s: $(cat pid.txt 2>/dev/null)"
             echo "installed apk sha256: $(sha256sum app.apk | cut -d' ' -f1)"
             echo "### focus"
-            echo '```'; cat focus.txt 2>/dev/null | head -4; echo '```'
-            echo "### screen text"
-            echo '```'; grep -o 'text="[^"]*"' ui.xml 2>/dev/null | head -80; echo '```'
+            echo '```'; head -4 focus.txt 2>/dev/null; echo '```'
             echo "### app log"
-            echo '```'; grep -iE "nibras|AndroidRuntime|FATAL" logcat.txt 2>/dev/null | tail -40; echo '```'
+            echo '```'; grep -iE "AndroidRuntime|FATAL|nibras" logcat.txt 2>/dev/null | tail -25; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -82,6 +86,7 @@ jobs:
         with:
           name: emulator-output
           path: |
-            shot.png
-            ui.xml
+            shot6.png
+            shot14.png
+            ui14.xml
             logcat.txt
