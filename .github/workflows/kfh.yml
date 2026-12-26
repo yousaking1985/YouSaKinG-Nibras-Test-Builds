@@ -1,0 +1,78 @@
+name: kfh reference pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: how many screenshots to take while tapping
+        required: true
+        default: "6"
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Fetch the KFH app bundle
+        run: |
+          set -e
+          curl -sL --max-time 900 -o kfh.xapk "https://d.apkpure.net/b/APK/com.tmkeen.alquran?version=latest"
+          ls -l kfh.xapk
+          mkdir -p x && cd x && unzip -q -o ../kfh.xapk && ls -l | head
+
+      - name: Boot, install, open, capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb shell wm size 1080x2340
+            adb shell wm density 440
+            cd x
+            adb install-multiple -r com.tmkeen.alquran.apk config.ar.apk config.xxhdpi.apk book_01.apk || \
+              adb install-multiple -r com.tmkeen.alquran.apk book_01.apk
+            adb shell pm list packages | grep tmkeen || true
+            adb logcat -c
+            adb shell am start -W -n com.tmkeen.alquran/com.tmkeen.alquran.SplashActivity || true
+            sleep 15
+            adb shell screencap -p /sdcard/k0.png; adb pull /sdcard/k0.png k0.png || true
+            i=1
+            while [ $i -le ${{ github.event.inputs.steps }} ]; do
+              adb shell input tap 540 1170
+              sleep 3
+              adb shell screencap -p /sdcard/k$i.png; adb pull /sdcard/k$i.png k$i.png || true
+              i=$((i+1))
+            done
+            adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" > kfocus.txt || true
+            adb logcat -d > klogcat.txt || true
+            adb shell wm size reset || true
+
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p shots
+          cp k*.png "shots/" 2>/dev/null || true
+          for f in shots/k*.png; do mv "$f" "shots/${{ github.run_id }}-$(basename $f)"; done 2>/dev/null || true
+          cp kfocus.txt "shots/${{ github.run_id }}-focus.txt" 2>/dev/null || true
+          cp klogcat.txt "shots/${{ github.run_id }}-logcat.txt" 2>/dev/null || true
+          git config user.email "actions@users.noreply.github.com"
+          git config user.name "actions"
+          git add -A shots || true
+          git commit -m "kfh reference shots ${{ github.run_id }}" || true
+          git pull --rebase --autostash || true
+          git push origin HEAD:main || true
+          ls -l shots | tail -12
