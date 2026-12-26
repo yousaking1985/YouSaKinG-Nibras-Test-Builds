@@ -1,0 +1,1 @@
+  mCurrentFocus=Window{7ca9b92 u0 com.yousaking.nibras/com.yousaking.nibras.MainActivity}
